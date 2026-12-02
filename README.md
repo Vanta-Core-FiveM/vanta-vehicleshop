@@ -1,224 +1,125 @@
-# qb-vehicleshop
+# vanta-vehicleshop
 
-**Test Drives:**
-* Configurable time
-* Returns player once time is up
-* Can't take out more than one vehicle
+Vehicle shops for [Vanta Core](https://github.com/Vanta-Core-FiveM/vanta-core). Forked from qb-vehicleshop.
 
-**Financing:**
-* Configurable down payment
-* Configurable maximum payments
-* Configurable commission amount for private dealerships
-* Checks for payments due on player join and updates times on player logout or quit
+- **Showrooms:** display vehicles on the shop floor. Walk up to one (vanta-target, or `[E]`) to open the catalog: a
+  Vanta UI page with categories, a make filter, search, prices, a finance calculator, test drive and buy buttons.
+  "Put on display" swaps the closest display car for everyone.
+- **Buying:** pay from cash, or the bank when cash isn't enough. The car is spawned at the shop with you in it and
+  the keys in your pocket (or parked in the shop's garage if the spot is taken).
+- **Financing:** a down payment (`Config.MinimumDown` % or more) and up to `Config.MaximumPayments` payments, one
+  every `Config.PaymentInterval` hours. The server takes due payments from your bank (or cash) by itself, online or
+  offline; pay early or pay off at a finance desk. A payment `Config.PaymentWarning` minutes overdue gets the car
+  repossessed.
+- **Test drives:** a timed drive of any car on sale (free-use shops), with a timer on screen. Hand it back at the
+  return spot, or it's taken back when the time is up, when you leave it, or when you log off.
+- **Dealerships** (`Type = 'managed'`, job `cardealer`): on-duty staff sell, finance or lend a test drive to the
+  customer next to them. The customer accepts or declines on their screen; the dealer earns a commission and the
+  rest goes to the dealership's account in vanta-banking. Staff clock in and out from the catalog.
+- **`/transfervehicle [id] [price]`:** sell or gift the car you're sitting in to someone next to you. They accept
+  or decline the offer first.
 
-**Shops:**
-* Lock to a specific job
-* Commission paid to sales person for private dealer
-* Create as many as desired with easy polyzone creation
-* Vehicle sale amount gets deposited into the cardealer society fund for private dealer
+## Requirements
 
-**Planned Updates**
-* QB-Phone support to make payments
+- [vanta-core](https://github.com/Vanta-Core-FiveM/vanta-core) and [oxmysql](https://github.com/overextended/oxmysql)
+- [vanta-garages](https://github.com/Vanta-Core-FiveM/vanta-garages), which creates the `player_vehicles` table
+- [vanta-vehiclekeys](https://github.com/Vanta-Core-FiveM/vanta-vehiclekeys) for keys,
+  [vanta-banking](https://github.com/Vanta-Core-FiveM/vanta-banking) for the dealership's account, and
+  [vanta-target](https://github.com/Vanta-Core-FiveM/vanta-target) (optional: `[E]` prompts without it)
 
-**Preview header when near a vehicle at the public dealership:**
+## Installation
 
-![image](https://user-images.githubusercontent.com/57848836/138773379-836be2a6-a800-47a4-8037-84d9052a964c.png)
+Put this folder in your `resources` directory and add, after `vanta-core` and `vanta-garages`:
 
-**After pressing the focus key and selecting the preview header (default: LEFT ALT)**
-
-![image](https://user-images.githubusercontent.com/57848836/138770886-15e056db-3e57-43ea-b855-3ef4fd107acf.png)
-
-**Configurable test drive times that automatically return the player**
-![20211025160757_1](https://user-images.githubusercontent.com/57848836/138771162-00ee2607-0b56-418b-848c-5d8a009f4acd.jpg)
-
-**Vehicle purchasing**
-![20211025160853_1](https://user-images.githubusercontent.com/57848836/138772385-ce16c0e6-baea-4b54-8eff-dbf44c54f568.jpg)
-
-**Private job-based dealership menu (works off closest player)**
-
-![image](https://user-images.githubusercontent.com/57848836/138772120-9513fa09-a22f-4a5f-8afe-6dc7756999f4.png)
-
-**Financing a vehicle with configurable max payment amount and minimum downpayment percentage**
-![image](https://user-images.githubusercontent.com/57848836/138771328-0b88078c-9f3d-4754-a4c7-bd5b68dd5129.png)
-
-**Financing preview header**
-
-![image](https://user-images.githubusercontent.com/57848836/138773600-d6f510f8-a476-436d-8211-21e8c920eb6b.png)
-
-**Finance vehicle list**
-
-![image](https://user-images.githubusercontent.com/57848836/138771582-727e7fd4-4837-4320-b79a-479a6268b7ac.png)
-
-**Make a payment or pay off vehicle in full**
-
-![image](https://user-images.githubusercontent.com/57848836/138771627-faed7fcb-73c8-4b77-a33f-fffbb738ab03.png)
-
-### Dependencies:
-
-**[PolyZone](https://github.com/qbcore-framework/PolyZone)**
-
-* You need to create new PolyZones if you want to create a new dealership or move default locations to another area. After you create the new PolyZones, add them to the Config.Shops > [Shape]
-
-* Here's a Wiki on how to create new PolyZone:
-https://github.com/mkafrin/PolyZone/wiki/Using-the-creation-script
-
-**[qb-menu](https://github.com/qbcore-framework/qb-menu)**
-
-**[qb-input](https://github.com/qbcore-framework/qb-input)**
-
-```lua
-Config = {}
-Config.UsingTarget = false -- If you are using qb-target (uses entity zones to target vehicles)
-Config.Commission = 0.10 -- Percent that goes to sales person from a full car sale - default 10%
-Config.FinanceCommission = 0.05 -- Percent that goes to sales person from a finance sale - default 5%
-Config.FinanceZone = vector3(-29.53, -1103.67, 26.42) -- Where the finance menu is located
-Config.PaymentWarning = 10 -- time in minutes that player has to make payment before repo - default 10
-Config.PaymentInterval = 24 -- time in hours between payment being due - default 24
-Config.MinimumDown = 10 -- minimum percentage allowed down - default 10
-Config.MaximumPayments = 24 -- maximum payments allowed - default 24
-Config.Shops = {
-    ['pdm'] = {
-        ['Type'] = 'free-use',  -- no player interaction is required to purchase a car
-        ['Zone'] = {
-            ['Shape'] = { --polygon that surrounds the shop
-                vector2(-56.727394104004, -1086.2325439453),
-                vector2(-60.612808227539, -1096.7795410156),
-                vector2(-58.26834487915, -1100.572265625),
-                vector2(-35.927803039551, -1109.0034179688),
-                vector2(-34.427627563477, -1108.5111083984),
-                vector2(-32.02657699585, -1101.5877685547),
-                vector2(-33.342102050781, -1101.0377197266),
-                vector2(-31.292987823486, -1095.3717041016)
-            },
-            ['minZ'] = 25.0,  -- min height of the shop zone
-            ['maxZ'] = 28.0  -- max height of the shop zone
-        },
-        ['Job'] = 'none', -- Name of job or none
-        ['ShopLabel'] = 'Premium Deluxe Motorsport', -- Blip name
-        ['Categories'] = { -- Categories available to browse
-            ['sportsclassics'] = 'Sports Classics',
-            ['sedans'] = 'Sedans',
-            ['coupes'] = 'Coupes',
-            ['suvs'] = 'SUVs',
-            ['offroad'] = 'Offroad',
-            ['muscle'] = 'Muscle',
-            ['compacts'] = 'Compacts',
-            ['motorcycles'] = 'Motorcycles',
-            ['vans'] = 'Vans'
-        },
-        ['TestDriveTimeLimit'] = 0.5, -- Time in minutes until the vehicle gets deleted - default 0.5 (30 seconds)
-        ['Location'] = vector3(-45.67, -1098.34, 26.42), -- Blip Location
-        ['ReturnLocation'] = vector3(-44.74, -1082.58, 26.68), -- Location to return vehicle, only enables if the vehicleshop has a job owned
-        ['VehicleSpawn'] = vector4(-56.79, -1109.85, 26.43, 71.5), -- Spawn location when vehicle is bought
-        ['ShowroomVehicles'] = {
-            [1] = {
-                coords = vector4(-45.65, -1093.66, 25.44, 69.5), -- where the vehicle will spawn on display
-                defaultVehicle = 'adder', -- Default display vehicle
-                chosenVehicle = 'adder', -- Same as default but is dynamically changed when swapping vehicles
-            },
-            [2] = {
-                coords = vector4(-48.27, -1101.86, 25.44, 294.5),
-                defaultVehicle = 'schafter2',
-                chosenVehicle = 'schafter2',
-            },
-            [3] = {
-                coords = vector4(-39.6, -1096.01, 25.44, 66.5),
-                defaultVehicle = 'comet2',
-                chosenVehicle = 'comet2',
-            },
-            [4] = {
-                coords = vector4(-51.21, -1096.77, 25.44, 254.5),
-                defaultVehicle = 'vigero',
-                chosenVehicle = 'vigero',
-            },
-            [5] = {
-                coords = vector4(-40.18, -1104.13, 25.44, 338.5),
-                defaultVehicle = 't20',
-                chosenVehicle = 't20',
-            },
-            [6] = {
-                coords = vector4(-43.31, -1099.02, 25.44, 52.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati',
-            },
-            [7] = {
-                coords = vector4(-50.66, -1093.05, 25.44, 222.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati',
-            },
-            [8] = {
-                coords = vector4(-44.28, -1102.47, 25.44, 298.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati',
-            }
-        },
-    },
-    ['luxury'] = {
-        ['Type'] = 'managed',  -- meaning a real player has to sell the car
-        ['Zone'] = {
-            ['Shape'] = {
-                vector2(-81.724754333496, 72.436462402344),
-                vector2(-60.159938812256, 60.576206207275),
-                vector2(-55.763122558594, 61.749210357666),
-                vector2(-52.965869903564, 69.869110107422),
-                vector2(-50.352680206299, 75.886123657227),
-                vector2(-61.261016845703, 81.564918518066),
-                vector2(-63.812171936035, 75.633102416992),
-                vector2(-76.546226501465, 81.189826965332)
-            },
-            ['minZ'] = 69.0,
-            ['maxZ'] = 76.0
-        },
-        ['Job'] = 'cardealer', -- Name of job or none
-        ['ShopLabel'] = 'Luxury Vehicle Shop',
-        ['Categories'] = {
-            ['super'] = 'Super',
-            ['sports'] = 'Sports'
-        },
-        ['TestDriveTimeLimit'] = 0.5,
-        ['Location'] = vector3(-63.59, 68.25, 73.06),
-        ['ReturnLocation'] = vector3(-65.05, 81.23, 71.16),
-        ['VehicleSpawn'] = vector4(-71.13, 84.04, 71.09, 65.23),
-        ['ShowroomVehicles'] = {
-            [1] = {
-                coords = vector4(-75.96, 74.78, 70.90, 221.69),
-                defaultVehicle = 'italirsx',
-                chosenVehicle = 'italirsx',
-            },
-            [2] = {
-                coords = vector4(-66.52, 74.33, 70.65, 188.03),
-                defaultVehicle = 'italigtb',
-                chosenVehicle = 'italigtb',
-            },
-            [3] = {
-                coords = vector4(-71.83, 68.60, 70.75, 276.57),
-                defaultVehicle = 'nero',
-                chosenVehicle = 'nero',
-            },
-            [4] = {
-                coords = vector4(-59.95, 68.61, 70.85, 181.44),
-                defaultVehicle = 'comet2',
-                chosenVehicle = 'comet2',
-            }
-        }
-    } -- Add your next table under this comma
-}
+```cfg
+ensure vanta-vehicleshop
 ```
 
-# License
+It also answers to the `qb-vehicleshop` name. There is no SQL to run: vanta-garages owns `player_vehicles`.
+Settings are in `config.lua`; shops keep qb's layout, with a `Garage` per shop (the garage bought cars are
+registered to). Which shop sells a vehicle, and its price, come from `shop` and `price` in vanta-core's
+`shared/vehicles.lua`.
 
-    QBCore Framework
-    Copyright (C) 2021 Joshua Eger
+### For other resources
 
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
+```lua
+-- server: fires after every sale (also the old qb event, with the same arguments)
+AddEventHandler('vanta-vehicleshop:server:VehiclePurchased', function(src, citizenid, model, plate, shop) end)
+AddEventHandler('qb-vehicleshop:server:onVehiclePurchased', function(citizenid, model, plate) end)
+AddEventHandler('vanta-vehicleshop:server:Repossessed', function(citizenid, plate, model) end)
 
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
+-- server-side only: replace a deleted model on the displays
+TriggerEvent('vanta-vehicleshop:server:UpdateShowroomAfterDeletion', model, category)
+```
 
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>
+Test drive vehicles carry the entity state bag `vantaTestDrive = true` and a `TEST####` plate.
+
+## Security
+
+Clients only ask; the server decides.
+
+- **Buying:** the shop must be the one you stand in (the server checks your position against the shop floor),
+  the model must be one that shop sells, the price is vanta-core's, the money is taken before the row is written
+  (and given back if the write fails), and the plate is made on the server and checked unused. One purchase at a
+  time per player, rate limited.
+- **Financing:** the down payment and number of payments are checked against the config; the balance and each
+  payment are worked out on the server. The payment clock and collection run on the server every minute.
+- **Test drives:** spawned and deleted on the server, keys only for the test plate, one at a time.
+- **Dealers:** job, duty and shop are checked; the customer must stand next to the dealer and accept; the
+  commission comes from the config; everything is checked again when the customer accepts.
+- **Transfers:** the seller must own the car (in the database), the buyer must be close and accept the price;
+  the ownership change only applies if the seller still owns it at that moment.
+- **Displays:** only models the shop sells, by someone in the shop (staff, at a dealership).
+
+### Changes from qb-vehicleshop
+
+- **Buy any vehicle from anywhere:** `buyShowroomVehicle` took the model from the client with no shop or
+  distance check, so any vehicle in the shared list (including ones no shop sells) could be bought from anywhere.
+- **Anyone could sell cars as a dealer:** `sellShowroomVehicle` and `sellfinanceVehicle` had no job or duty check.
+  Anyone could "sell" a car to the player next to them and take their money without asking, or sell to
+  themselves for a commission (a 10% discount on every car).
+- **Free financed cars:** the client sent the events that started and stopped the payment clock
+  (`addPlayer`, `removePlayer`) and checked for due payments (`checkFinance`). Blocking them meant payments never
+  came due; sending them with someone else's citizen id ran down their clock and got their car repossessed.
+- **Broken finance terms:** the number of payments wasn't checked: 0 divided by zero, a negative number made
+  the payments negative, a fraction made them huge.
+- **Selling your car to someone without asking:** `/transfervehicle id price` took the price from the nearby
+  player's money and gave them the car with no confirmation.
+- **Free car on a double click:** the row was written before the money was taken, and the money check could be
+  passed twice by two requests sent together (the plate lookup in between let the second one in): paid
+  in cash, the second car was free.
+- **Anyone could force test drives:** `customTestDrive` had no job check and put any nearby player into a test
+  drive of any model.
+- **Anyone could change every client's showroom:** `swapVehicle` relayed whatever the client sent to everyone
+  (any model, any shop, broken data that errored on every client).
+- **Money out of nothing at dealerships:** the dealership got the full price on top of the dealer's commission,
+  and on financed sales the full price although only the down payment was paid. Financed sales also paid the cash
+  commission (`FinanceCommission` was unused).
+- `deleteVehicle` let a client delete any vehicle it controlled.
+- Bugs fixed: test drives didn't work (the spawn callback's ownership check refused the `TESTDRIVE` plate);
+  buying with exactly the price in cash failed; the last finance payment was refused as "overpaid"; boats and
+  aircraft were registered to a car garage;
+  `/transfervehicle` errored on a plate not in the database.
+- Replaced: PolyZone (shop floors are checked in `shared/zones.lua`, the same code on both sides), qb-menu and
+  qb-input (the Vanta UI page), and the client-side test drive timer and vehicle spawns.
+
+## Testing
+
+```sh
+lua tools/test_server.lua
+node --check html/app.js
+```
+
+Runs the server code against fake natives, a fake Vanta Core and a fake `player_vehicles` table (220 checks: every
+hole above, buying and plates, refunds, garage delivery, finance terms, desk payments, the payment schedule online
+and offline, overdue warnings and repossession, test drives and their end conditions, displays, dealer offers and
+commissions, transfers, and that every text key exists and the client files load). Open `html/index.html` in a
+browser for a preview with sample data (`?dealer`, `?offer`, `?finance`, `?testdrive`).
+
+## Credits
+
+Based on qb-vehicleshop by Kakarot and the QBCore Framework team; their history is kept in this repository's git log.
+
+## License
+
+GPL-3.0, like qb-vehicleshop (see LICENSE).

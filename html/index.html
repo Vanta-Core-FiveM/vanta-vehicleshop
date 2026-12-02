@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>vanta-vehicleshop</title>
+<link rel="stylesheet" href="vanta.css">
+<link rel="stylesheet" href="shop.css">
+</head>
+<body class="v-root">
+    <!-- Showroom catalog -->
+    <div class="shop is-hidden" id="shop">
+        <div class="v-panel shop__window">
+            <header class="shop__head">
+                <div>
+                    <strong id="shopLabel"></strong>
+                    <small id="shopSub"></small>
+                </div>
+                <div class="shop__money" id="money"></div>
+                <button type="button" class="btn small" data-close>Close</button>
+            </header>
+            <div class="shop__filters">
+                <input type="search" id="search" placeholder="Search vehicles" autocomplete="off">
+                <select id="make" class="is-hidden"></select>
+                <nav class="tabs" id="cats"></nav>
+            </div>
+            <div class="shop__body">
+                <div class="grid" id="list"></div>
+                <aside class="detail" id="detail"></aside>
+            </div>
+        </div>
+    </div>
+
+    <!-- An offer to accept or decline -->
+    <div class="modal is-hidden" id="offer">
+        <div class="v-panel offer" id="offerBody"></div>
+    </div>
+
+    <!-- Financed vehicles -->
+    <div class="modal is-hidden" id="finance">
+        <div class="v-panel fin" id="financeBody"></div>
+    </div>
+
+    <!-- Test drive timer (no focus) -->
+    <div class="td is-hidden" id="td"><span>Test drive</span><strong id="tdTime">0:00</strong></div>
+
+    <div class="toast is-hidden" id="toast"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

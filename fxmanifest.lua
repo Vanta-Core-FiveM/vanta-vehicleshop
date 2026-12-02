@@ -1,27 +1,45 @@
 fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
-author 'Kakarot'
-description 'Allows players to purchase vehicles and manage shops through a job'
-version '2.1.0'
+name 'vanta-vehicleshop'
+author 'Vanta Core (based on qb-vehicleshop by Kakarot)'
+description 'Vehicle shops for Vanta Core: showrooms, buying and financing, test drives, dealers and vehicle transfers, all checked by the server'
+version '3.0.0'
+repository 'https://github.com/Vanta-Core-FiveM/vanta-vehicleshop'
 
-shared_script {
-    'config.lua',
-    '@qb-core/shared/locale.lua',
+-- Resources that depend on qb-vehicleshop (or listen for its purchase event) keep working.
+provide 'qb-vehicleshop'
+
+shared_scripts {
+    '@vanta-core/shared/locale.lua',
     'locales/en.lua',
-    'locales/*.lua'
+    'locales/*.lua',
+    'config.lua',
+    'shared/zones.lua',
 }
 
-client_scripts {
-    '@PolyZone/client.lua',
-    '@PolyZone/BoxZone.lua',
-    '@PolyZone/EntityZone.lua',
-    '@PolyZone/CircleZone.lua',
-    '@PolyZone/ComboZone.lua',
-    'client.lua'
-}
+-- No PolyZone, qb-menu or qb-input: shared/zones.lua does the shop areas and the menus are in the page.
+client_script 'client/main.lua'
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
-    'server.lua'
+    'server/main.lua', -- first: the Shop helpers the others use
+    'server/testdrive.lua',
+    'server/offers.lua',
+    'server/finance.lua',
+}
+
+ui_page 'html/index.html'
+
+files {
+    'html/index.html',
+    'html/vanta.css',
+    'html/shop.css',
+    'html/app.js',
+}
+
+dependencies {
+    'vanta-core',
+    'oxmysql',
+    'vanta-garages', -- creates player_vehicles
 }

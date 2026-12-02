@@ -1,15 +1,51 @@
 Config = {}
-Config.UsingTarget = GetConvar('UseTarget', 'false') == 'true'
-Config.Commission = 0.10               -- Percent that goes to sales person from a full car sale 10%
-Config.FinanceCommission = 0.05        -- Percent that goes to sales person from a finance sale 5%
-Config.PaymentWarning = 10             -- time in minutes that player has to make payment before repo
-Config.PaymentInterval = 24            -- time in hours between payment being due
-Config.MinimumDown = 10                -- minimum percentage allowed down
-Config.MaximumPayments = 24            -- maximum payments allowed
-Config.PreventFinanceSelling = false   -- allow/prevent players from using /transfervehicle if financed
-Config.FilterByMake = false            -- adds a make list before selecting category in shops
-Config.SortAlphabetically = true       -- will sort make, category, and vehicle selection menus alphabetically
-Config.HideCategorySelectForOne = true -- will hide the category selection menu if a shop only sells one category of vehicle or a make has only one category
+
+-- vanta-target options on the display vehicles and finance desks (on by default; `setr UseTarget false` in
+-- server.cfg for [E] prompts instead)
+Config.UseTarget = GetConvar('UseTarget', 'true') ~= 'false' and GetResourceState('vanta-target') ~= 'missing'
+
+-- ── Sales ──────────────────────────────────────────────────────────────────
+-- Prices come from vanta-core's shared vehicles (price), and each vehicle's `shop` there says which shops
+-- sell it. Nothing about a price is ever taken from a client.
+Config.Commission = 0.10               -- share of the price a dealer earns on a cash sale (10%)
+Config.FinanceCommission = 0.05        -- share of the price a dealer earns on a financed sale (5%)
+Config.DealerNeedsDuty = true          -- dealers must be on duty to sell or offer test drives
+Config.SaleDistance = 3.0              -- how close the customer must stand to the dealer
+Config.OfferTimeout = 60               -- seconds a customer has to accept an offer
+Config.DeliverOut = true               -- a bought vehicle is spawned at the shop with the buyer in it (as qb did);
+                                       -- false (or a blocked spawn point) parks it in the shop's garage instead
+
+-- ── Financing ──────────────────────────────────────────────────────────────
+Config.MinimumDown = 10                -- minimum down payment, in percent of the price
+Config.MaximumPayments = 24            -- most payments a vehicle can be financed over
+Config.PaymentInterval = 24            -- hours between payments
+Config.FinanceClock = 'playtime'       -- 'playtime': the time to the next payment only runs while the owner
+                                       -- is online (as qb did); 'realtime': it always runs
+Config.AutoPay = true                  -- a due payment is taken from the owner's bank (or cash, when online),
+                                       -- online or offline; false: they must pay at a finance desk in time
+Config.PaymentWarning = 10             -- minutes a payment can be overdue before the vehicle is repossessed
+Config.FinanceZoneDistance = 3.0       -- how close to a finance desk you must be to manage your payments
+Config.PreventFinanceSelling = false   -- true: /transfervehicle refuses vehicles that still have a balance
+
+-- ── Transfers between players (/transfervehicle id [price]) ────────────────
+Config.TransferDistance = 5.0
+Config.MaxTransferPrice = 10000000
+
+-- ── Test drives ────────────────────────────────────────────────────────────
+Config.TestDriveLeaveGrace = 10        -- seconds out of the test vehicle before the test drive ends
+Config.TestDrivePlatePrefix = 'TEST'   -- test plates are this + 4 digits (bought plates start with a digit)
+
+-- ── Menu ───────────────────────────────────────────────────────────────────
+Config.FilterByMake = false            -- the menu shows a make filter
+Config.SortAlphabetically = true       -- sort vehicles by name (false: by price)
+Config.HideCategorySelectForOne = true -- hide the category tabs when a shop sells only one category
+
+-- Each shop:
+--   Type          'free-use' (players buy themselves) or 'managed' (a dealer with Job sells to them)
+--   Zone          the shop floor (polygon + heights): buying, test drives and display swaps need you inside
+--   Garage        the vanta-garages garage a bought vehicle is registered to (and parked in when it can't
+--                 be spawned out)
+--   ShowroomVehicles  display spots; defaultVehicle is what stands there after a restart
 Config.Shops = {
     ['pdm'] = {
         ['Type'] = 'free-use', -- no player interaction is required to purchase a car
@@ -32,56 +68,49 @@ Config.Shops = {
             ['size'] = 2.75                                          -- size of the vehicles zones
         },
         ['Job'] = 'none',                                            -- Name of job or none
+        ['Garage'] = 'pillboxgarage', -- vanta-garages garage bought vehicles are registered to
         ['ShopLabel'] = 'Premium Deluxe Motorsport',                 -- Blip name
         ['showBlip'] = true,                                         -- true or false
         ['blipSprite'] = 326,                                        -- Blip sprite
         ['blipColor'] = 3,                                           -- Blip color
         ['TestDriveTimeLimit'] = 0.5,                                -- Time in minutes until the vehicle gets deleted
         ['Location'] = vector3(-45.67, -1098.34, 26.42),             -- Blip Location
-        ['ReturnLocation'] = vector3(-44.74, -1082.58, 26.68),       -- Location to return vehicle, only enables if the vehicleshop has a job owned
+        ['ReturnLocation'] = vector3(-44.74, -1082.58, 26.68),       -- Where a test drive can be handed back early
         ['VehicleSpawn'] = vector4(-56.79, -1109.85, 26.43, 71.5),   -- Spawn location when vehicle is bought
         ['TestDriveSpawn'] = vector4(-56.79, -1109.85, 26.43, 71.5), -- Spawn location for test drive
         ['FinanceZone'] = vector3(-29.53, -1103.67, 26.42),          -- Where the finance menu is located
         ['ShowroomVehicles'] = {
             [1] = {
                 coords = vector4(-45.65, -1093.66, 25.44, 69.5), -- where the vehicle will spawn on display
-                defaultVehicle = 'ardent',                       -- Default display vehicle
-                chosenVehicle = 'ardent',                        -- Same as default but is dynamically changed when swapping vehicles
+                defaultVehicle = 'ardent'                       -- Default display vehicle
             },
             [2] = {
                 coords = vector4(-48.27, -1101.86, 25.44, 294.5),
-                defaultVehicle = 'schafter2',
-                chosenVehicle = 'schafter2'
+                defaultVehicle = 'schafter2'
             },
             [3] = {
                 coords = vector4(-39.6, -1096.01, 25.44, 66.5),
-                defaultVehicle = 'coquette',
-                chosenVehicle = 'coquette'
+                defaultVehicle = 'coquette'
             },
             [4] = {
                 coords = vector4(-51.21, -1096.77, 25.44, 254.5),
-                defaultVehicle = 'vigero',
-                chosenVehicle = 'vigero'
+                defaultVehicle = 'vigero'
             },
             [5] = {
                 coords = vector4(-40.18, -1104.13, 25.44, 338.5),
-                defaultVehicle = 'rhapsody',
-                chosenVehicle = 'rhapsody'
+                defaultVehicle = 'rhapsody'
             },
             [6] = {
                 coords = vector4(-43.31, -1099.02, 25.44, 52.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati'
+                defaultVehicle = 'bati'
             },
             [7] = {
                 coords = vector4(-50.66, -1093.05, 25.44, 222.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati'
+                defaultVehicle = 'bati'
             },
             [8] = {
                 coords = vector4(-44.28, -1102.47, 25.44, 298.5),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati'
+                defaultVehicle = 'bati'
             }
         },
     },
@@ -104,6 +133,7 @@ Config.Shops = {
             ['size'] = 2.75    -- size of the vehicles zones
         },
         ['Job'] = 'cardealer', -- Name of job or none
+        ['Garage'] = 'pillboxgarage', -- vanta-garages garage bought vehicles are registered to
         ['ShopLabel'] = 'Luxury Vehicle Shop',
         ['showBlip'] = true,   -- true or false
         ['blipSprite'] = 326,  -- Blip sprite
@@ -117,33 +147,27 @@ Config.Shops = {
         ['ShowroomVehicles'] = {
             [1] = {
                 coords = vector4(-1265.31, -354.44, 35.91, 205.08),
-                defaultVehicle = 'italirsx',
-                chosenVehicle = 'italirsx'
+                defaultVehicle = 'italirsx'
             },
             [2] = {
                 coords = vector4(-1270.06, -358.55, 35.91, 247.08),
-                defaultVehicle = 'italigtb',
-                chosenVehicle = 'italigtb'
+                defaultVehicle = 'italigtb'
             },
             [3] = {
                 coords = vector4(-1269.21, -365.03, 35.91, 297.12),
-                defaultVehicle = 'nero',
-                chosenVehicle = 'nero'
+                defaultVehicle = 'nero'
             },
             [4] = {
                 coords = vector4(-1252.07, -364.2, 35.91, 56.44),
-                defaultVehicle = 'bati',
-                chosenVehicle = 'bati'
+                defaultVehicle = 'bati'
             },
             [5] = {
                 coords = vector4(-1255.49, -365.91, 35.91, 55.63),
-                defaultVehicle = 'carbonrs',
-                chosenVehicle = 'carbonrs'
+                defaultVehicle = 'carbonrs'
             },
             [6] = {
                 coords = vector4(-1249.21, -362.97, 35.91, 53.24),
-                defaultVehicle = 'hexer',
-                chosenVehicle = 'hexer'
+                defaultVehicle = 'hexer'
             },
         }
     },                         -- Add your next table under this comma
@@ -161,36 +185,33 @@ Config.Shops = {
             ['size'] = 6.2                                             -- size of the vehicles zones
         },
         ['Job'] = 'none',                                              -- Name of job or none
+        ['Garage'] = 'lsymc', -- vanta-garages garage bought vehicles are registered to
         ['ShopLabel'] = 'Marina Shop',                                 -- Blip name
         ['showBlip'] = true,                                           -- true or false
         ['blipSprite'] = 410,                                          -- Blip sprite
         ['blipColor'] = 3,                                             -- Blip color
         ['TestDriveTimeLimit'] = 1.5,                                  -- Time in minutes until the vehicle gets deleted
         ['Location'] = vector3(-738.25, -1334.38, 1.6),                -- Blip Location
-        ['ReturnLocation'] = vector3(-714.34, -1343.31, 0.0),          -- Location to return vehicle, only enables if the vehicleshop has a job owned
+        ['ReturnLocation'] = vector3(-714.34, -1343.31, 0.0),          -- Where a test drive can be handed back early
         ['VehicleSpawn'] = vector4(-727.87, -1353.1, -0.17, 137.09),   -- Spawn location when vehicle is bought
         ['TestDriveSpawn'] = vector4(-722.23, -1351.98, 0.14, 135.33), -- Spawn location for test drive
         ['FinanceZone'] = vector3(-729.86, -1319.13, 1.6),
         ['ShowroomVehicles'] = {
             [1] = {
                 coords = vector4(-727.05, -1326.59, 0.00, 229.5), -- where the vehicle will spawn on display
-                defaultVehicle = 'seashark',                      -- Default display vehicle
-                chosenVehicle = 'seashark'                        -- Same as default but is dynamically changed when swapping vehicles
+                defaultVehicle = 'seashark'                      -- Default display vehicle
             },
             [2] = {
                 coords = vector4(-732.84, -1333.5, -0.50, 229.5),
-                defaultVehicle = 'dinghy',
-                chosenVehicle = 'dinghy'
+                defaultVehicle = 'dinghy'
             },
             [3] = {
                 coords = vector4(-737.84, -1340.83, -0.50, 229.5),
-                defaultVehicle = 'speeder',
-                chosenVehicle = 'speeder'
+                defaultVehicle = 'speeder'
             },
             [4] = {
                 coords = vector4(-741.53, -1349.7, -2.00, 229.5),
-                defaultVehicle = 'marquis',
-                chosenVehicle = 'marquis'
+                defaultVehicle = 'marquis'
             },
         },
     },
@@ -208,36 +229,33 @@ Config.Shops = {
             ['size'] = 7.0,                                              -- size of the vehicles zones
         },
         ['Job'] = 'none',                                                -- Name of job or none
+        ['Garage'] = 'intairport', -- vanta-garages garage bought vehicles are registered to
         ['ShopLabel'] = 'Air Shop',                                      -- Blip name
         ['showBlip'] = true,                                             -- true or false
         ['blipSprite'] = 251,                                            -- Blip sprite
         ['blipColor'] = 3,                                               -- Blip color
         ['TestDriveTimeLimit'] = 1.5,                                    -- Time in minutes until the vehicle gets deleted
         ['Location'] = vector3(-1652.76, -3143.4, 13.99),                -- Blip Location
-        ['ReturnLocation'] = vector3(-1628.44, -3104.7, 13.94),          -- Location to return vehicle, only enables if the vehicleshop has a job owned
+        ['ReturnLocation'] = vector3(-1628.44, -3104.7, 13.94),          -- Where a test drive can be handed back early
         ['VehicleSpawn'] = vector4(-1617.49, -3086.17, 13.94, 329.2),    -- Spawn location when vehicle is bought
         ['TestDriveSpawn'] = vector4(-1625.19, -3103.47, 13.94, 330.28), -- Spawn location for test drive
         ['FinanceZone'] = vector3(-1619.52, -3152.64, 14.0),
         ['ShowroomVehicles'] = {
             [1] = {
                 coords = vector4(-1651.36, -3162.66, 12.99, 346.89), -- where the vehicle will spawn on display
-                defaultVehicle = 'volatus',                          -- Default display vehicle
-                chosenVehicle = 'volatus'                            -- Same as default but is dynamically changed when swapping vehicles
+                defaultVehicle = 'volatus'                          -- Default display vehicle
             },
             [2] = {
                 coords = vector4(-1668.53, -3152.56, 12.99, 303.22),
-                defaultVehicle = 'luxor2',
-                chosenVehicle = 'luxor2'
+                defaultVehicle = 'luxor2'
             },
             [3] = {
                 coords = vector4(-1632.02, -3144.48, 12.99, 31.08),
-                defaultVehicle = 'nimbus',
-                chosenVehicle = 'nimbus'
+                defaultVehicle = 'nimbus'
             },
             [4] = {
                 coords = vector4(-1663.74, -3126.32, 12.99, 275.03),
-                defaultVehicle = 'frogger',
-                chosenVehicle = 'frogger'
+                defaultVehicle = 'frogger'
             },
         },
     },
@@ -261,36 +279,33 @@ Config.Shops = {
             ['size'] = 5.75                                          -- size of the vehicles zones
         },
         ['Job'] = 'none',                                            -- Name of job or none
+        ['Garage'] = 'dumborigparking', -- vanta-garages garage bought vehicles are registered to
         ['ShopLabel'] = 'Truck Motor Shop',                          -- Blip name
         ['showBlip'] = true,                                         -- true or false
         ['blipSprite'] = 477,                                        -- Blip sprite
         ['blipColor'] = 2,                                           -- Blip color
         ['TestDriveTimeLimit'] = 0.5,                                -- Time in minutes until the vehicle gets deleted
         ['Location'] = vector3(900.47, -1155.74, 25.16),             -- Blip Location
-        ['ReturnLocation'] = vector3(900.47, -1155.74, 25.16),       -- Location to return vehicle, only enables if the vehicleshop has a job owned
+        ['ReturnLocation'] = vector3(900.47, -1155.74, 25.16),       -- Where a test drive can be handed back early
         ['VehicleSpawn'] = vector4(909.35, -1181.58, 25.55, 177.57), -- Spawn location when vehicle is bought
         ['TestDriveSpawn'] = vector4(867.65, -1192.4, 25.37, 95.72), -- Spawn location for test drive
         ['FinanceZone'] = vector3(900.46, -1154.86, 25.16),
         ['ShowroomVehicles'] = {
             [1] = {
                 coords = vector4(890.84, -1170.92, 25.08, 269.58), -- where the vehicle will spawn on display
-                defaultVehicle = 'hauler',                         -- Default display vehicle
-                chosenVehicle = 'hauler',                          -- Same as default but is dynamically changed when swapping vehicles
+                defaultVehicle = 'hauler'                         -- Default display vehicle
             },
             [2] = {
                 coords = vector4(878.45, -1171.04, 25.05, 273.08),
-                defaultVehicle = 'phantom',
-                chosenVehicle = 'phantom'
+                defaultVehicle = 'phantom'
             },
             [3] = {
                 coords = vector4(880.44, -1163.59, 24.87, 273.08),
-                defaultVehicle = 'mule',
-                chosenVehicle = 'mule'
+                defaultVehicle = 'mule'
             },
             [4] = {
                 coords = vector4(896.95, -1162.62, 24.98, 273.08),
-                defaultVehicle = 'mixer',
-                chosenVehicle = 'mixer'
+                defaultVehicle = 'mixer'
             },
         },
     },
