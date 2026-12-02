@@ -221,7 +221,7 @@ end)
 -- ── Bought vehicles and test drives ────────────────────────────────────────
 
 local function fuelUp(veh)
-    for _, res in ipairs({ 'LegacyFuel', 'cdn-fuel', 'ps-fuel', 'lj-fuel' }) do
+    for _, res in ipairs({ 'vanta-fuel', 'LegacyFuel', 'cdn-fuel', 'ps-fuel', 'lj-fuel' }) do
         if GetResourceState(res) == 'started' then
             pcall(function() exports[res]:SetFuel(veh, 100.0) end)
             return
